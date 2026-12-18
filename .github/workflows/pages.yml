@@ -1,0 +1,40 @@
+name: Publish tactile review
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify assets and reconstruct the single replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat video/part[0-9][0-9] > site/Tactile_4_Tasks.mp4
+          sha256sum --check video/checksums.sha256
+          test "$(find site/media-all -type f -name '*.mp4' | wc -l)" -eq 21
+          test "$(find site/media-all -type f -name '*.js' | wc -l)" -eq 147
+          test "$(find site/media4 -type f -name '*.mp4' | wc -l)" -eq 4
+          test "$(find site/img -type f -name '*.png' | wc -l)" -eq 10
+          for page in index report viewer highlights replay; do test -s "site/$page.html"; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
