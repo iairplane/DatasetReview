@@ -21,17 +21,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Verify assets and reconstruct the single replay
+      - name: Verify short clips and frame-by-frame playback assets
         shell: bash
         run: |
           set -euo pipefail
-          cat video/part[0-9][0-9] > site/Tactile_4_Tasks.mp4
-          sha256sum --check video/checksums.sha256
+          test ! -e site/Tactile_4_Tasks.mp4
           test "$(find site/media-all -type f -name '*.mp4' | wc -l)" -eq 21
           test "$(find site/media-all -type f -name '*.js' | wc -l)" -eq 147
           test "$(find site/media4 -type f -name '*.mp4' | wc -l)" -eq 4
-          test "$(find site/img -type f -name '*.png' | wc -l)" -eq 10
           for page in index report viewer highlights replay; do test -s "site/$page.html"; done
+          cmp site/index.html site/highlights.html
+          ! grep -qE '读图与核验|<details|五个问题|完整视频' site/*.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
