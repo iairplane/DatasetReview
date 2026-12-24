@@ -16,13 +16,30 @@ const icons={
 };
 const playing=svg('<path d="M5.5 4h4.7v16H5.5zm8.3 0h4.7v16h-4.7z"/>'),paused=path('M6 3.7v16.6L20 12Z'),chev=path('m9 6 6 6-6 6');
 $('mark').innerHTML=[1.6,2.3,2,1.45,2.3,3.5,3.2,2,2.6,3.1,3.5,2,1.6,2.7,2.1,1.35].map((r,i)=>'<circle r="'+r+'" cx="'+(5.4+i%4*8.4)+'" cy="'+(5.4+Math.floor(i/4)*8.4)+'"/>').join('');
-const {tasks,asOf,media}=window.SHOWCASE;
+const {tasks,asOf,media,day}=window.SHOWCASE;
 const order=['C1','B1','D3','B2','C2','D2','G4','G2','F1','A3'];
 const names={D3:'掌内旋转螺丝刀',G4:'分杯与叠杯',B2:'抽牌与整理',G2:'双手开合盒子'};
 tasks.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 const label=t=>names[t.id]||t.name,sum=key=>tasks.reduce((m,t)=>m+t[key],0);
-$('asOf').textContent='截至 '+asOf.slice(5).replace('-','.');
-$('asOf').title=asOf+'  北京时间';
+$('asOf').textContent=asOf.slice(5,10).replace('-','.')+' 进展';
+$('asOf').title='查看当日进展 · '+asOf+' 北京时间';
+$('asOf').onclick=()=>$('progress').showModal();
+$('closeProgress').onclick=()=>$('progress').close();
+$('dayTitle').textContent=Number(asOf.slice(5,7))+' 月 '+Number(asOf.slice(8,10))+' 日采集进展';
+$('stamp').textContent='截至北京时间 '+asOf;
+const dailySum=key=>day.tasks.reduce((n,t)=>n+t[key],0);
+$('dayRaw').textContent=time(dailySum('raw'));
+$('dayValid').textContent=time(dailySum('valid'));
+function addStats(section,name,files,exported,counted){
+ const row=$(section).insertRow();
+ const th=document.createElement('th');th.scope='row';th.textContent=name;row.append(th);
+ for(const n of [files,exported,counted])row.insertCell().textContent=n;
+}
+for(const t of day.tasks)addStats('breakdown',label(tasks.find(a=>a.id===t.id)),t.files,t.exported,t.clips);
+addStats('dayTotal','合计',dailySum('files'),dailySum('exported'),dailySum('clips'));
+$('quality').textContent=day.candidates+' 段候选，'+day.review+' 段带复核标记，'+day.partial+' 段为残段。有效时长按动作条件统计，可包含带复核标记的片段，最终验收另计。';
+$('manual').textContent='已应用 '+day.decisions+' 条意见，涉及 '+day.touched+' 个片段。';
+$('cumulative').textContent='累计 '+sum('files')+' 份原片，'+sum('clips').toLocaleString('zh-CN')+' 段计入有效时长。';
 $('num').textContent=tasks.length;$('totalRaw').textContent=time(sum('raw'));$('totalValid').textContent=time(sum('valid'));
 $('pending').textContent=sum('pending') ? '待切原片共 '+time(sum('pending'))+'，已计入采集时长。' : '全部原片已有标注，最终验收另计。';
 let index=-1,clip,auto=false,speed=1,active='',frame=0,serial=0;
@@ -148,7 +165,7 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():documen
 document.onfullscreenchange=()=>{$('fs').lastChild.textContent=document.fullscreenElement?'退出全屏':'全屏';paint()};
 window.addEventListener('resize',paint);
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||$('detail').open)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||$('detail').open||$('progress').open)return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(e.code==='KeyF')$('fs').click();
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(v.currentTime+(e.key==='ArrowRight'?1:-1)*(e.shiftKey ? 0.1 : 2))}

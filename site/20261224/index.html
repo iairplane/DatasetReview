@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,"><meta name="color-scheme" content="light">
 <title>视触觉数据采集 · 任务与样例</title>
-<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="review.css?v=e39d24bfa3">
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" id="mark"></svg><h1>视触觉数据采集</h1></div>
-  <div class="tools"><span id="asOf"></span><button id="fs" title="全屏显示 (F)" aria-label="全屏显示"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg><span>全屏</span></button></div>
+  <div class="tools"><button id="asOf" aria-haspopup="dialog" aria-controls="progress"></button><button id="fs" title="全屏显示 (F)" aria-label="全屏显示"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg><span>全屏</span></button></div>
 </header>
 <main>
 <section class="board" aria-label="任务统计">
@@ -57,14 +57,26 @@
  </div>
 </section>
 </main>
+<dialog id="progress" aria-labelledby="dayTitle">
+ <div class="dtop"><h2 id="dayTitle"></h2><button class="icon" aria-label="关闭" id="closeProgress"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+ <div id="stamp"></div>
+ <div class="dayTimes"><div>新增采集时长<b id="dayRaw"></b></div><div>新增有效时长<b id="dayValid"></b></div></div>
+ <table aria-label="当日新增任务统计">
+  <thead><tr><th scope="col">任务</th><th scope="col">原片</th><th scope="col">导出段数</th><th scope="col">计入有效</th></tr></thead>
+  <tbody id="breakdown"></tbody><tfoot id="dayTotal"></tfoot>
+ </table>
+ <p><strong>质检分组</strong>　<span id="quality"></span></p>
+ <p><strong>人工复核</strong>　<span id="manual"></span></p>
+ <div id="cumulative"></div>
+</dialog>
 <dialog id="detail"><div class="dtop"><h2>统计口径</h2><button class="icon" aria-label="关闭" id="close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
-<p><strong>采集时长</strong>　仅计已接收的正式原片，排除试录、作废和本地未封块的录像。</p>
+<p><strong>采集时长</strong>　仅计已接收的正式原片，含恢复后通过核对的录像，排除试录、作废和未完成恢复的录像。</p>
 <p><strong>切后有效时长</strong>　按原片上符合动作条件的标注区间去重合计，含已标出切点、尚未单独导出的片段。未逐帧扣除触觉缺测，最终验收另计。</p>
 <p id="pending"></p>
 <p><strong>触觉</strong>　每只手显示五指和手掌的相对强度，曲线表示整手变化。颜色表示各区法向通道的相对强弱，双手共用同一色阶。不同视频之间不比较绝对力值。</p>
 <div id="rule"></div>
 </dialog>
-<script src="data.js?v=9cfded6938"></script>
-<script src="review.js?v=dd495233e2"></script>
+<script src="data.js?v=cd88e875bb"></script>
+<script src="review.js?v=17f937500b"></script>
 </body>
 </html>
