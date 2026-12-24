@@ -24,7 +24,7 @@ const label=t=>names[t.id]||t.name,sum=key=>tasks.reduce((m,t)=>m+t[key],0);
 $('asOf').textContent='截至 '+asOf.slice(5).replace('-','.');
 $('asOf').title=asOf+'  北京时间';
 $('num').textContent=tasks.length;$('totalRaw').textContent=time(sum('raw'));$('totalValid').textContent=time(sum('valid'));
-$('pending').textContent='待切原片共 '+time(sum('pending'))+'，已计入采集时长。';
+$('pending').textContent=sum('pending') ? '待切原片共 '+time(sum('pending'))+'，已计入采集时长。' : '全部原片已有标注，最终验收另计。';
 let index=-1,clip,auto=false,speed=1,active='',frame=0,serial=0;
 const rows=tasks.map((t,i)=>{
  const btn=document.createElement('button');btn.className='row';btn.innerHTML='<span>'+icons[t.id]+label(t)+'</span><span>'+time(t.raw)+'</span><span>'+time(t.valid)+'</span><span class="act">'+chev+'</span>';
