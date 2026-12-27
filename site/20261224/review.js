@@ -16,6 +16,7 @@ const icons={
 };
 const playing=svg('<path d="M5.5 4h4.7v16H5.5zm8.3 0h4.7v16h-4.7z"/>'),paused=path('M6 3.7v16.6L20 12Z'),chev=path('m9 6 6 6-6 6');
 $('mark').innerHTML=[1.6,2.3,2,1.45,2.3,3.5,3.2,2,2.6,3.1,3.5,2,1.6,2.7,2.1,1.35].map((r,i)=>'<circle r="'+r+'" cx="'+(5.4+i%4*8.4)+'" cy="'+(5.4+Math.floor(i/4)*8.4)+'"/>').join('');
+const mediaBase=new URL('.',document.currentScript.src);
 const dataset=window.EGO, overall=dataset.total;
 const display=ns=>time(ns/1e9), count=n=>n.toLocaleString('zh-CN');
 const tasks=window.SHOWCASE.tasks.map(t=>({id:t.id,name:t.name,...dataset.tasks[t.id]}));
@@ -24,16 +25,18 @@ const order=['C1','B1','D3','B2','C2','D2','G4','G2','F1','A3'];
 const names={D3:'掌内旋转螺丝刀',G4:'分杯与叠杯',B2:'抽牌与整理',G2:'双手开合盒子',F1:'盒中取物放桌'};
 tasks.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 const label=t=>names[t.id]||t.name;
-$('asOf').textContent='每日明细';
+$('num').textContent=tasks.length;
+$('asOf').textContent='截至 '+dataset.end.slice(4,6)+'.'+dataset.end.slice(6);
+$('asOf').title='查看每日时长与连续区间';
+$('back').onclick=()=>$('tasks').scrollIntoView({block:'start',behavior:'smooth'});
 $('asOf').onclick=()=>$('progress').showModal();
 $('closeProgress').onclick=()=>$('progress').close();
-$('more').onclick=()=>$('detail').showModal();
 $('totalRaw').textContent=display(overall.raw);
 $('totalValid').textContent=display(overall.kept);
 $('pairTime').textContent=display(overall.pair);
-$('ratio').textContent='占原片 '+(100*overall.kept/overall.raw).toFixed(2)+'% · 已排除异常区间';
+$('ratio').textContent='占采集时长 '+(100*overall.kept/overall.raw).toFixed(2)+'%';
 $('inventory').textContent=overall.files+' 条原片 · '+count(overall.frames)+' 帧';
-$('matches').textContent=count(overall.pairs)+' 帧 · 两手均在 ±25 ms 内';
+$('matches').textContent=count(overall.pairs)+' 帧';
 function showLength(){$('spanTime').textContent=display(overall[$('seconds').value])}
 $('seconds').onchange=showLength;showLength();
 const dayPeak=Math.max(...Object.values(dataset.days).map(x=>x.kept));
@@ -51,7 +54,7 @@ let index=-1,clip,auto=false,speed=1,active='',frame=0,serial=0;
 const rows=tasks.map((t,i)=>{
  const btn=document.createElement('button');btn.className='row';btn.innerHTML='<span>'+icons[t.id]+label(t)+'</span><span>'+display(t.raw)+'</span><span>'+display(t.kept)+'</span><span class="act">'+chev+'</span>';
  btn.title=label(t)+' · '+t.files+' 条原片 · 双手配对 '+display(t.pair)+' · 候选 '+display(t.kept);
- btn.onclick=()=>{i===index?toggle():select(i,true);if(window.innerWidth<=1030)$('player').scrollIntoView({block:'start',behavior:'smooth'})};$('rows').append(btn);return btn;
+ btn.onclick=()=>{i===index?(window.innerWidth<=1030?play():toggle()):select(i,true);if(window.innerWidth<=1030)$('player').scrollIntoView({block:'start',behavior:'smooth'})};$('rows').append(btn);return btn;
 });
 
 
@@ -151,7 +154,7 @@ function select(n,run){
  });
  history.replaceState(null,'','#'+task.id);
  $('vstatus').hidden=true;
- v.src='media/'+task.id+'.mp4';v.playbackRate=speed;v.muted=true;v.load();update();paint();if(run)play();
+ v.src=new URL('media/'+task.id+'.mp4',mediaBase).href;v.playbackRate=speed;v.muted=true;v.load();update();paint();if(run)play();
 }
 $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',String(auto));if(auto&&v.paused)play()};
 $('prev').onclick=()=>select(index-1,true);$('next').onclick=()=>select(index+1,true);
@@ -172,8 +175,8 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():documen
 document.onfullscreenchange=()=>{$('fs').lastChild.textContent=document.fullscreenElement?'退出全屏':'全屏';paint()};
 window.addEventListener('resize',paint);
 document.addEventListener('keydown',e=>{
- if(e.target?.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey||$('detail').open||$('progress').open)return;
- if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.target?.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+ if(e.code==='Space' && e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
  if(e.code==='KeyF')$('fs').click();
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(v.currentTime+(e.key==='ArrowRight'?1:-1)*(e.shiftKey ? 0.1 : 2))}
  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();select(index+(e.key==='ArrowDown'?1:-1),true)}
