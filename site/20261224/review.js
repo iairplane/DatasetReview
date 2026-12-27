@@ -16,38 +16,45 @@ const icons={
 };
 const playing=svg('<path d="M5.5 4h4.7v16H5.5zm8.3 0h4.7v16h-4.7z"/>'),paused=path('M6 3.7v16.6L20 12Z'),chev=path('m9 6 6 6-6 6');
 $('mark').innerHTML=[1.6,2.3,2,1.45,2.3,3.5,3.2,2,2.6,3.1,3.5,2,1.6,2.7,2.1,1.35].map((r,i)=>'<circle r="'+r+'" cx="'+(5.4+i%4*8.4)+'" cy="'+(5.4+Math.floor(i/4)*8.4)+'"/>').join('');
-const {tasks,asOf,media,day}=window.SHOWCASE;
+const dataset=window.EGO, overall=dataset.total;
+const display=ns=>time(ns/1e9), count=n=>n.toLocaleString('zh-CN');
+const tasks=window.SHOWCASE.tasks.map(t=>({id:t.id,name:t.name,...dataset.tasks[t.id]}));
+const {media,day}=window.SHOWCASE;
 const order=['C1','B1','D3','B2','C2','D2','G4','G2','F1','A3'];
-const names={D3:'掌内旋转螺丝刀',G4:'分杯与叠杯',B2:'抽牌与整理',G2:'双手开合盒子'};
+const names={D3:'掌内旋转螺丝刀',G4:'分杯与叠杯',B2:'抽牌与整理',G2:'双手开合盒子',F1:'盒中取物放桌'};
 tasks.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
-const label=t=>names[t.id]||t.name,sum=key=>tasks.reduce((m,t)=>m+t[key],0);
-$('asOf').textContent=asOf.slice(5,10).replace('-','.')+' 进展';
-$('asOf').title='查看当日进展 · '+asOf+' 北京时间';
+const label=t=>names[t.id]||t.name;
+$('asOf').textContent='每日明细';
 $('asOf').onclick=()=>$('progress').showModal();
 $('closeProgress').onclick=()=>$('progress').close();
-$('dayTitle').textContent=Number(asOf.slice(5,7))+' 月 '+Number(asOf.slice(8,10))+' 日采集进展';
-$('stamp').textContent='截至北京时间 '+asOf;
-const dailySum=key=>day.tasks.reduce((n,t)=>n+t[key],0);
-$('dayRaw').textContent=time(dailySum('raw'));
-$('dayValid').textContent=time(dailySum('valid'));
-function addStats(section,name,files,exported,counted){
- const row=$(section).insertRow();
- const th=document.createElement('th');th.scope='row';th.textContent=name;row.append(th);
- for(const n of [files,exported,counted])row.insertCell().textContent=n;
+$('more').onclick=()=>$('detail').showModal();
+$('totalRaw').textContent=display(overall.raw);
+$('totalValid').textContent=display(overall.kept);
+$('pairTime').textContent=display(overall.pair);
+$('ratio').textContent='占原片 '+(100*overall.kept/overall.raw).toFixed(2)+'% · 已排除异常区间';
+$('inventory').textContent=overall.files+' 条原片 · '+count(overall.frames)+' 帧';
+$('matches').textContent=count(overall.pairs)+' 帧 · 两手均在 ±25 ms 内';
+function showLength(){$('spanTime').textContent=display(overall[$('seconds').value])}
+$('seconds').onchange=showLength;showLength();
+const dayPeak=Math.max(...Object.values(dataset.days).map(x=>x.kept));
+function dayRow(id,date,x) {
+ const tr=$(id).insertRow(),head=document.createElement('th');head.scope='row';head.textContent=date;tr.append(head);
+ tr.insertCell().textContent=x.files;
+ for(const k of ['raw','pair','kept'])tr.insertCell().textContent=display(x[k]);
+ if(id==='breakdown')tr.lastElementChild.style.setProperty('--pct',(100*x.kept/dayPeak).toFixed(3)+'%');
 }
-for(const t of day.tasks)addStats('breakdown',label(tasks.find(a=>a.id===t.id)),t.files,t.exported,t.clips);
-addStats('dayTotal','合计',dailySum('files'),dailySum('exported'),dailySum('clips'));
-$('quality').textContent=day.candidates+' 段候选，'+day.review+' 段带复核标记，'+day.partial+' 段为残段。有效时长按动作条件统计，可包含带复核标记的片段，最终验收另计。';
-$('manual').textContent='已应用 '+day.decisions+' 条意见，涉及 '+day.touched+' 个片段。';
-$('cumulative').textContent='累计 '+sum('files')+' 份原片，'+sum('clips').toLocaleString('zh-CN')+' 段计入有效时长。';
-$('num').textContent=tasks.length;$('totalRaw').textContent=time(sum('raw'));$('totalValid').textContent=time(sum('valid'));
-$('pending').textContent=sum('pending') ? '待切原片共 '+time(sum('pending'))+'，已计入采集时长。' : '全部原片已有标注，最终验收另计。';
+for(const [key,x] of Object.entries(dataset.days))dayRow('breakdown',key.slice(4,6)+'.'+key.slice(-2),x);
+dayRow('dayTotal','总计',overall);
+$('history').onclick=()=>{$('archive').hidden=!$('archive').hidden};
+$('historyInfo').textContent='截至 12 月 24 日，旧版按动作段统计了 '+count(window.SHOWCASE.tasks.reduce((n,t)=>n+t.clips,0))+' 段，共 '+time(window.SHOWCASE.tasks.reduce((n,t)=>n+t.valid,0))+'。当天已应用 '+day.decisions+' 条复核意见。该快照仅作历史参照。';
 let index=-1,clip,auto=false,speed=1,active='',frame=0,serial=0;
 const rows=tasks.map((t,i)=>{
- const btn=document.createElement('button');btn.className='row';btn.innerHTML='<span>'+icons[t.id]+label(t)+'</span><span>'+time(t.raw)+'</span><span>'+time(t.valid)+'</span><span class="act">'+chev+'</span>';
- btn.title=label(t)+' · '+t.files+' 份原片 · '+t.clips+' 段'+(t.pending>0?' · 待切 '+time(t.pending):'');
+ const btn=document.createElement('button');btn.className='row';btn.innerHTML='<span>'+icons[t.id]+label(t)+'</span><span>'+display(t.raw)+'</span><span>'+display(t.kept)+'</span><span class="act">'+chev+'</span>';
+ btn.title=label(t)+' · '+t.files+' 条原片 · 双手配对 '+display(t.pair)+' · 候选 '+display(t.kept);
  btn.onclick=()=>{i===index?toggle():select(i,true);if(window.innerWidth<=1030)$('player').scrollIntoView({block:'start',behavior:'smooth'})};$('rows').append(btn);return btn;
 });
+
+
 const outline='M-13 74C-15 63-28 56-39 42L-53 24C-62 14-76 5-75-5C-74-14-67-20-58-18Q-52-17-45-10L-28 8Q-21 15-21 3L-20-35-20-78C-20-90-17-97-10-97C-2-97 0-90 0-79L-1-29Q0-19 4-28L10-91C11-100 15-104 21-104C29-104 32-98 31-88L25-30Q25-20 28-27L38-78C39-86 44-91 50-90C59-89 61-82 58-73L47-18Q47-12 50-18L59-48C62-58 66-62 73-59C81-57 81-49 78-40L68-11C63 5 61 23 55 42C51 56 43 65 42 74Q14 79-13 74Z';
 const fingers=[
  'M-80 0L-72-26-41-16-22 8Q-6 17-24 35Q-36 44-46 38Z',
@@ -135,7 +142,7 @@ function select(n,run){
  const task=tasks[index];clip=media[task.id];active='';setupWave();
  $('title').textContent=label(task);$('seq').textContent=pad(index+1)+' / '+pad(tasks.length);
  $('duration').textContent=time(clip.duration,true);
- $('rule').textContent=label(task)+'　'+task.rule+' '+task.files+' 份原片，'+task.clips+' 段。'+(task.pending>0?'待切 '+time(task.pending)+'。':'');
+ $('rule').textContent=label(task)+' · '+task.files+' 条原片。双手配对 '+display(task.pair)+'，预训练候选 '+display(task.kept)+'。';
  const strip=$('phaseStrip');strip.replaceChildren();strip.scrollLeft=0;$('ticks').replaceChildren();
  clip.phases.forEach((ph,j)=>{
   const e=document.createElement('button');e.textContent=compact[task.id]?.[j]||ph.label;e.title=[ph.hand,ph.label].filter(Boolean).join(' · ')+'  '+ph.s.toFixed(1)+'–'+ph.e.toFixed(1)+' s';
@@ -165,7 +172,7 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():documen
 document.onfullscreenchange=()=>{$('fs').lastChild.textContent=document.fullscreenElement?'退出全屏':'全屏';paint()};
 window.addEventListener('resize',paint);
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||$('detail').open||$('progress').open)return;
+ if(e.target?.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey||$('detail').open||$('progress').open)return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(e.code==='KeyF')$('fs').click();
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(v.currentTime+(e.key==='ArrowRight'?1:-1)*(e.shiftKey ? 0.1 : 2))}
